@@ -28,3 +28,15 @@ Run `npm test` from the repository root. Tests use Node's built-in test runner a
 ## Clean checkout procedure
 
 In a fresh terminal, clone the repository into an empty directory and follow the root README exactly. No files from an editor, old Java build, global package installation, or untracked configuration should be necessary. `npm test` and `npm start` must work directly after cloning with Node 22+ installed.
+
+## Verified build — November 28, 2026
+
+- Cloned the published GitHub repository into a fresh temporary checkout.
+- Ran the README commands with Node 24.11.1: all eight tests passed, and `PORT=3001 npm start` served the app with no dependency installation.
+- Confirmed live Wikipedia search for Albert Einstein and successful full-article retrieval.
+- In the browser, verified hyperlink navigation, graph navigation, notes surviving reload, and the offline sample.
+- In the clean checkout, verified two successive Back actions reach the starting article and disable Back, while preserving graph nodes.
+- Downloaded a JSON export, cleared the sample trail, imported the file, and confirmed all three nodes, both connections, and the Moon note were restored.
+- Inspected narrow and desktop layouts. The README screenshot is the clean-checkout sample run.
+
+Automated tests exercise network failures through mocked responses. Wikipedia availability and complex article formatting remain external constraints.

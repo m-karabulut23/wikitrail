@@ -73,6 +73,8 @@ Space exploration ──→ Moon
 
 The sample uses clearly labeled original demonstration text, not downloaded Wikipedia content. It works with the local server running even when Wikipedia is unavailable. Write a note on Moon, reload, and reopen Moon to see the saved note. Export the trail to keep a separate backup.
 
+![WikiTrail running with the offline sample, branching graph, and article notes](docs/app-preview.png)
+
 ### Error handling
 
 - Blank/whitespace input is rejected; unsuccessful searches show a no-results message.
