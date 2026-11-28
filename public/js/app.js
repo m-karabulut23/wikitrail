@@ -2,6 +2,7 @@ import { emptyTrail, visit } from './trail.js';
 import { readableContent } from './content.js';
 import { renderGraph } from './graph.js';
 import { samples } from './demo.js';
+import { loadSession, saveSession, validateSession } from './storage.js';
 
 const $ = selector => document.querySelector(selector);
 let trail = emptyTrail();
@@ -19,6 +20,10 @@ async function api(path) {
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Unable to load this topic. Please try again.');
   return result;
+}
+function persist() {
+  try { saveSession({ trail, demoMode }); $('#save-status').textContent = 'Saved in this browser · Export a backup anytime'; }
+  catch { $('#save-status').textContent = 'Browser storage unavailable. Export to keep your trail.'; }
 }
 function renderTrail() {
   $('#trail-count').textContent = trail.nodes.length;
@@ -58,7 +63,8 @@ async function openArticle(title, parent = null, goingBack = false) {
     $('#source').hidden = false;
     $('#source').href = `https://en.wikipedia.org/wiki/${encodeURIComponent(article.title.replaceAll(' ', '_'))}`;
     notice(demoMode ? 'Offline sample · Original demonstration text, not a live Wikipedia article.' : '');
-    renderTrail();
+    $('#note').value = Object.hasOwn(trail.notes, article.title) ? trail.notes[article.title] : '';
+    persist(); renderTrail();
     $('#article-title').focus({ preventScroll: true });
   } catch (error) {
     if (version === requestVersion) notice(error.name === 'TimeoutError' ? 'The request timed out. Please try again.' : error.message);
@@ -96,7 +102,7 @@ $('#back').addEventListener('click', () => { if (trail.history.length > 1) openA
 function reset() {
   ++requestVersion; trail = emptyTrail(); demoMode = false; zoom = 1;
   $('#article').hidden = true; $('#welcome').hidden = false; $('#source').hidden = true;
-  $('#results').replaceChildren(); notice(); renderTrail();
+  $('#results').replaceChildren(); notice(); persist(); renderTrail();
 }
 $('#new-trail').addEventListener('click', () => { if (!trail.nodes.length || confirm('Start a new trail? The current map will be cleared.')) reset(); });
 $('#demo').addEventListener('click', () => { reset(); demoMode = true; openArticle('Space exploration'); });
@@ -104,4 +110,33 @@ document.querySelectorAll('[data-topic]').forEach(button => button.addEventListe
 $('#zoom-in').addEventListener('click', () => { zoom = Math.min(2, zoom + 0.2); renderTrail(); });
 $('#zoom-out').addEventListener('click', () => { zoom = Math.max(0.4, zoom - 0.2); renderTrail(); });
 $('#fit-map').addEventListener('click', () => { zoom = 1; renderTrail(); });
+$('#note').addEventListener('input', () => {
+  if (!trail.current) return;
+  Object.defineProperty(trail.notes, trail.current, { value: $('#note').value, enumerable: true, writable: true, configurable: true });
+  persist();
+});
+$('#export').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ trail, demoMode }, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a'); link.href = url; link.download = 'wikitrail-session.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('#import').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 2000000) throw Error('Choose a session smaller than 2 MB.');
+    const session = validateSession(JSON.parse(await file.text()));
+    if (trail.nodes.length && !confirm('Replace the current trail with this saved session? Export first if you want to keep it.')) return;
+    ++requestVersion; trail = session.trail; demoMode = session.demoMode;
+    $('#article').hidden = true; $('#welcome').hidden = !trail.current; $('#source').hidden = true;
+    persist(); renderTrail();
+    if (trail.current) await openArticle(trail.current);
+    else notice('Empty trail imported. Search for a starting point.');
+  } catch (error) { notice(`Could not import this file. ${error.message}`); }
+  finally { event.target.value = ''; }
+});
+try {
+  const session = loadSession();
+  if (session) { trail = session.trail; demoMode = session.demoMode; if (trail.current) openArticle(trail.current); }
+} catch { notice('The saved session could not be restored. You can start a new trail or import a backup.'); }
 renderTrail();
