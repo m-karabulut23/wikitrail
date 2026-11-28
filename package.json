@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "description": "Follow your curiosity through Wikipedia, without losing the thread.",
-  "engines": { "node": ">=22" },
-  "scripts": { "start": "node server/index.js", "test": "node --test" }
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  }
 }
